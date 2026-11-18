@@ -673,7 +673,7 @@ def process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, proto
             #get the session path
             mouse_id = df_filtered["Mouse_id"].iloc[k]
             session_id = df_filtered["Session_id"].iloc[k]
-            output_id = df_filtered["Output_id"].iloc[k]
+            output_id = int(df_filtered["Output_id"].iloc[k])
             session_path = os.path.join(df_filtered["Session_path"].iloc[k], f"{session_id}_output_{output_id}")
 
             print(f"\nSession id: {session_id}\n  Mouse id : {mouse_id}\n     Session path: {session_path}")
@@ -1535,117 +1535,164 @@ def magnitude_per_trial(fig_name, save_path, nb_neurons, mag_trials, sem_trials,
     print(f"✅ Plots and Excel file saved:\n{excel_path}")
 
 
-def histplot(list1, list2, groups, save_path, fig_name, attr, variable="CMI"):
+
+def histplot(list1, list2=None, groups=None, save_path=None, fig_name=None, attr=None, variable="CMI"):
     """
-    Function to plot a histogram comparing the distribution of two groups.
-    variable: 'CMI' or 'suppression_index'
+    Function to plot a histogram for one or two groups.
+    variable: 'CMI', 'suppression_index', 'AI' or 'ITI'
     """
+
     edgecolor = 'black'
-    medians = []
     labels_list = []
+    lists = [list1] if list2 is None else [list1, list2]
+
+
     if variable == "CMI":
-        for l in [list1, list2]:
-            bins = [-float('inf'), -1.5, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, float('inf')]
-            labels = ['<-1.5', '-1.5 to -1.25', '-1.25 to -1', '-1 to -0.75', '-0.75 to -0.5', '-0.5 to -0.25', '-0.25 to 0', '0 to 0.25', '0.25 to 0.5', '0.5 to 0.75', '0.75 to 1', '1 to 1.25', '1.25 to 1.5', '>1.5']
-            labeled = pd.cut(l, bins=bins, labels=labels)
-            labels_list += labeled.astype(str).tolist()
+        bins = [-float('inf'), -1.5, -1.25, -1, -0.75, -0.5, -0.25, 0,
+                0.25, 0.5, 0.75, 1, 1.25, 1.5, float('inf')]
+        labels = ['<-1.5', '-1.5 to -1.25', '-1.25 to -1', '-1 to -0.75',
+                  '-0.75 to -0.5', '-0.5 to -0.25', '-0.25 to 0',
+                  '0 to 0.25', '0.25 to 0.5', '0.5 to 0.75',
+                  '0.75 to 1', '1 to 1.25', '1.25 to 1.5', '>1.5']
+
     elif variable == "suppression_index":
-        for l in [list1, list2]:
-            bins = [-float('inf'), -2, -1.75, -1.5, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, float('inf')]
-            labels = ['<-2', '-2 to -1.75', '-1.75 to -1.5', '-1.5 to -1.25', '-1.25 to -1', '-1 to -0.75', '-0.75 to -0.5', '-0.5 to -0.25', '-0.25 to 0', '0 to 0.25', '0.25 to 0.5', '0.5 to 0.75', '0.75 to 1', '1 to 1.25', '1.25 to 1.5', '1.5 to 1.75', '1.75 to 2', '>2']
-            labeled = pd.cut(l, bins=bins, labels=labels)
-            labels_list += labeled.astype(str).tolist()
+        bins = [-float('inf'), -2, -1.75, -1.5, -1.25, -1, -0.75,
+                -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5,
+                1.75, 2, float('inf')]
+        labels = ['<-2', '-2 to -1.75', '-1.75 to -1.5',
+                  '-1.5 to -1.25', '-1.25 to -1', '-1 to -0.75',
+                  '-0.75 to -0.5', '-0.5 to -0.25', '-0.25 to 0',
+                  '0 to 0.25', '0.25 to 0.5', '0.5 to 0.75',
+                  '0.75 to 1', '1 to 1.25', '1.25 to 1.5',
+                  '1.5 to 1.75', '1.75 to 2', '>2']
+
     elif variable == 'AI':
-        for l in [list1, list2]:
-            bins = np.linspace(-1, 1, 17)
-            labels = [f"{round(bins[i],2)} to {round(bins[i+1],2)}" for i in range(len(bins)-1)]
-            labeled = pd.cut(l,bins=bins,labels=labels,include_lowest=True)
-            labels_list += labeled.astype(str).tolist()
+        bins = np.linspace(-1, 1, 17)
+        labels = [f"{round(bins[i],2)} to {round(bins[i+1],2)}"
+                  for i in range(len(bins)-1)]
+
     elif variable == 'ITI':
-        for l in [list1, list2]:
-            bins = np.linspace(0, 1, 11)
-            labels = ['0 to 0.1', '0.1 to 0.2', '0.2 to 0.3', '0.3 to 0.4', '0.4 to 0.5', '0.5 to 0.6', '0.6 to 0.7', '0.7 to 0.8', '0.8 to 0.9', '0.9 to 1']
-            labeled = pd.cut(l, bins=bins, labels=labels)
-            labels_list += labeled.astype(str).tolist()
+        bins = np.linspace(0, 1, 11)
+        labels = ['0 to 0.1', '0.1 to 0.2', '0.2 to 0.3',
+                  '0.3 to 0.4', '0.4 to 0.5', '0.5 to 0.6',
+                  '0.6 to 0.7', '0.7 to 0.8', '0.8 to 0.9',
+                  '0.9 to 1']
 
-    else :
-        raise Exception("Variable must be 'CMI', 'suppression_index', 'AI' or 'ITI'")
-
-    # Perform Mann–Whitney U test between WT and KO, and one-sample Wilcoxon tests against 0 or 0.5 for each group
-    stat_mwu, p_value_mwu = mannwhitneyu(np.array(list1), np.array(list2), alternative='two-sided')
-    if variable == 'ITI':
-        # Compare each list to 0.5
-        p_value_1 = wilcoxon(np.array(list1) - 0.5, alternative='two-sided')[1]
-        p_value_2 = wilcoxon(np.array(list2) - 0.5, alternative='two-sided')[1]
     else:
-        # Original paired test between lists
-        p_value_1 = wilcoxon(np.array(list1), alternative='two-sided')[1]
-        p_value_2 = wilcoxon(np.array(list2), alternative='two-sided')[1]
-    
-    genotype = [groups[0]] * len(list1) + [groups[1]] * len(list2)
-    df = pd.DataFrame({"Genotype" : genotype, variable : pd.Categorical(labels_list, categories=labels, ordered=True)})
+        raise ValueError("Variable must be 'CMI', 'suppression_index', 'AI' or 'ITI'")
 
+    # Categorize values
+    for l in lists:
+        labeled = pd.cut(l, bins=bins, labels=labels,
+                         include_lowest=True)
+        labels_list += labeled.astype(str).tolist()
+
+    # Statistical tests only when comparing two groups
+    if list2 is not None:
+        stat_mwu, p_value_mwu = mannwhitneyu(
+            np.array(list1), np.array(list2), alternative='two-sided'
+        )
+
+        if variable == 'ITI':
+            p_value_1 = wilcoxon(np.array(list1) - 0.5, alternative='two-sided')[1]
+            p_value_2 = wilcoxon(np.array(list2) - 0.5, alternative='two-sided')[1]
+        else:
+            p_value_1 = wilcoxon(np.array(list1), alternative='two-sided')[1]
+            p_value_2 = wilcoxon(np.array(list2), alternative='two-sided')[1]
+
+    # Build dataframe
+    genotype = []
+    for group, values in zip(groups, lists):
+        genotype += [group] * len(values)
+
+    df = pd.DataFrame({
+        "Genotype": genotype,
+        variable: pd.Categorical(labels_list, categories=labels, ordered=True)
+    })
+
+    # Plot
     fig, ax = plt.subplots(figsize=(8, 7))
-    
-    sns.histplot(df, x=variable, hue="Genotype", common_norm=False, shrink=.8, stat="percent", element='step', ax=ax, alpha=0)
-    plt.ylabel(f'% of neurons')
-    plt.xticks(rotation=45)
-    plt.title(f"{variable} for {groups[0]} vs {groups[1]}")
-    plt.tight_layout()
-    textstr = (
-        f"{groups[0]} median = {np.median(list1):.2f}, p {'(vs 0)' if variable!='ITI' else '(vs 0.5)'} = {p_value_1:.3g}\n"
-        f"{groups[1]} median = {np.median(list2):.2f}, p {'(vs 0)' if variable!='ITI' else '(vs 0.5)'} = {p_value_2:.3g}\n"
-        f"{groups[0]} vs {groups[1]} (Mann–Whitney) p = {p_value_mwu:.3g}"
-    )
-    # Position textbox on plot
-    plt.gca().text(0.99, 0.97, textstr,
-                transform=plt.gca().transAxes,
-                fontsize=11, verticalalignment='top', horizontalalignment='right',
-                bbox=dict(boxstyle='round,pad=0.5', facecolor='white', alpha=0.85))
 
-    fig.savefig(os.path.join(save_path, f"histplot_{fig_name}_{variable}_{attr}.jpeg"), dpi=300)
+    sns.histplot(
+        df, x=variable, hue="Genotype",
+        common_norm=False, shrink=.8, stat="percent",
+        element='step', ax=ax, alpha=0
+    )
+
+    ax.set_ylabel('% of neurons')
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=45)
+
+    if list2 is None:
+        ax.set_title(f"{variable} for {groups[0]}")
+        textstr = f"{groups[0]} median = {np.median(list1):.2f}"
+    else:
+        ax.set_title(f"{variable} for {groups[0]} vs {groups[1]}")
+        textstr = (
+            f"{groups[0]} median = {np.median(list1):.2f}, "
+            f"p {'(vs 0)' if variable != 'ITI' else '(vs 0.5)'} = {p_value_1:.3g}\n"
+            f"{groups[1]} median = {np.median(list2):.2f}, "
+            f"p {'(vs 0)' if variable != 'ITI' else '(vs 0.5)'} = {p_value_2:.3g}\n"
+            f"{groups[0]} vs {groups[1]} (Mann–Whitney) p = {p_value_mwu:.3g}"
+        )
+
+    ax.text(
+        0.99, 0.97, textstr,
+        transform=ax.transAxes,
+        fontsize=11,
+        verticalalignment='top',
+        horizontalalignment='right',
+        bbox=dict(boxstyle='round,pad=0.5', facecolor='white', alpha=0.85)
+    )
+
+    plt.tight_layout()
+
+    fig.savefig(
+        os.path.join(save_path, f"histplot_{fig_name}_{variable}_{attr}.jpeg"),
+        dpi=300
+    )
     plt.show()
 
     # Count neurons per bin per genotype
     bin_counts = df.groupby(["Genotype", variable], observed=False).size().reset_index(name="Count")
 
-    # Pivot so that each column is a genotype
-    pivot_df = bin_counts.pivot(index=variable, columns="Genotype", values="Count").fillna(0)
+    pivot_df = bin_counts.pivot(
+        index=variable, columns="Genotype", values="Count"
+    ).fillna(0)
 
-    # Optionally convert counts to percentages
+    # Convert counts to percentages
     pivot_df_percent = pivot_df.div(pivot_df.sum(axis=0), axis=1) * 100
 
+    # Raw data
     raw_df = pd.DataFrame({
-    f"{groups[0]}_{variable}": pd.Series(list1),
-    f"{groups[1]}_{variable}": pd.Series(list2)})
+        f"{group}_{variable}": pd.Series(values)
+        for group, values in zip(groups, lists)
+    })
 
-    with pd.ExcelWriter(os.path.join(save_path, f"{fig_name}_{variable}_{attr}.xlsx")) as writer:
+    with pd.ExcelWriter(
+        os.path.join(save_path, f"{fig_name}_{variable}_{attr}.xlsx")
+    ) as writer:
 
-        pivot_df_percent.to_excel(
-            writer,
-            sheet_name="Percentages"
-        )
+        pivot_df_percent.to_excel(writer, sheet_name="Percentages")
+        raw_df.to_excel(writer, sheet_name="Raw_data", index=False)
 
-        raw_df.to_excel(
-            writer,
-            sheet_name="Raw_data",
-            index=False
-        )
-    
+
 
 def representative_traces(frame_rate, suppression_groups, cmi_groups, magnitude_groups, groups_id,
                           individual_groups, sub_protocols, attr, save_path, fig_name,
                           variable='suppression_index'):
+
     if not cmi_groups or not suppression_groups:
         print("No CMI or suppression index data available to plot representative traces.")
         return
+
     excel_dict = {}
-    fig, ax = plt.subplots(2, 2, figsize=(14, 10))
-    if len(groups_id) == 1:  # ensure ax is iterable
-        ax = [ax]
+
+    n_groups = len(groups_id)
+    fig, ax = plt.subplots(2, n_groups, figsize=(7 * n_groups, 10), squeeze=False)
 
     for i, group in enumerate(groups_id.keys()):
         id_group = groups_id[group]
+
         if variable == 'suppression_index':
             cmi = suppression_groups[id_group]
         elif variable == 'CMI':
@@ -1654,87 +1701,127 @@ def representative_traces(frame_rate, suppression_groups, cmi_groups, magnitude_
             raise ValueError(f"Unknown variable: {variable}")
 
         # Compute median
+        print("CMI min:", np.min(cmi))
+        print("CMI max:", np.max(cmi))
+        print("CMI median:", np.median(cmi))
+        print("Negative CMI:", np.sum(cmi < 0))
+        print("Positive CMI:", np.sum(cmi > 0))
         median = np.median(cmi)
         print(f"Group {group}: median {variable} = {median:.2f}")
 
-        # Select traces within ±0.02 around the median
-        mask = np.where(np.abs(cmi - median -0.04) <= 0.01)[0]
+        # Select traces within ±0.04 around median + 0.04
+        mask = np.where(np.abs(cmi - median) <= 0.04)[0]
 
         if len(mask) == 0:
-            print(f"⚠️ No traces within ±0.02 of the median for group {group}. Using closest value instead.")
+            print(f"No traces within ±0.04 of median for group {group}. Using closest value instead.")
             mask = [np.argmin(np.abs(cmi - median))]
 
         candidate_ids = mask
 
         # Compute baseline noise for each candidate trace
         noise_values = []
-        baseline_len = int(1 * frame_rate)   # = 30 samples for 30 Hz
+        baseline_len = int(1 * frame_rate)
 
         for idx in candidate_ids:
             noise_per_protocol = []
+
             for protocol in sub_protocols:
                 trace = individual_groups[id_group][protocol][idx]
-
-                # First second STD
                 noise_per_protocol.append(np.std(trace[:baseline_len]))
 
-            # Mean noise across protocols
             noise_values.append(np.mean(noise_per_protocol))
 
         # Representative = least noisy trace
         cmi_id = candidate_ids[np.argmin(noise_values)]
         rep_cmi = cmi[cmi_id]
 
-
         indiv_traces = individual_groups[id_group]
-        rep_trace = {protocol: indiv_traces[protocol][cmi_id] for protocol in sub_protocols}
-        max_group = np.max([np.percentile(rep_trace[protocol], 95) for protocol in sub_protocols])  # Get max value for normalization
+        rep_trace = {
+            protocol: indiv_traces[protocol][cmi_id]
+            for protocol in sub_protocols
+        }
+
+        max_group = np.max([
+            np.percentile(rep_trace[protocol], 95)
+            for protocol in sub_protocols
+        ])
 
         # Get minimum length among all protocols
         min_len = min(len(trace) for trace in rep_trace.values())
 
         # Generate time vector
         time = np.linspace(0, min_len, min_len) / frame_rate - 1
+
         if "Time (s)" not in excel_dict:
             excel_dict["Time (s)"] = time
 
         for protocol in sub_protocols:
             col_name = f"_{group}_{protocol}_representative"
-            excel_dict[col_name] = rep_trace[protocol][:min_len]/max_group
-            ax[0,i].plot(time, gaussian_filter1d(rep_trace[protocol][:min_len] / max_group, sigma=1), color = 'skyblue' if protocol == sub_protocols[0] else 'orange',
-                       label=f"{group} {protocol}", lw=2)
+            excel_dict[col_name] = rep_trace[protocol][:min_len] / max_group
 
-        ax[0,i].legend()
-        leg = ax[0,i].legend()
-        # get legend bounding box in axes coordinates
-        bb = leg.get_window_extent().transformed(ax[0,i].transAxes.inverted())
-        ax[0,i].set_title(f"{group}")
-        ax[0,i].set_ylabel(f"{attr} normalized to the highest response")
-        ax[0,i].set_xlabel("Time (s)")
-        x = bb.x1   # right edge of legend
-        y = bb.y0 - 0.05  # just below legend (tweak offset)
-        ax[0,i].text(
+            ax[0, i].plot(
+                time,
+                gaussian_filter1d(rep_trace[protocol][:min_len] / max_group, sigma=1),
+                color='skyblue' if protocol == sub_protocols[0] else 'orange',
+                label=f"{group} {protocol}",
+                lw=2
+            )
+
+        ax[0, i].legend()
+        ax[0, i].set_title(f"{group}")
+        ax[0, i].set_ylabel(f"{attr} normalized to the highest response")
+        ax[0, i].set_xlabel("Time (s)")
+
+        ax[0, i].text(
             0.7, 0.02,
             f"Representative {variable} = {rep_cmi:.2f}",
-            transform=ax[0,i].transAxes,
+            transform=ax[0, i].transAxes,
             fontsize=9,
-            ha='right', va='bottom',
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                    alpha=0.7, edgecolor="none")
+            ha='right',
+            va='bottom',
+            bbox=dict(
+                boxstyle="round,pad=0.3",
+                facecolor="white",
+                alpha=0.7,
+                edgecolor="none"
+            )
         )
-        magnitudes = [magnitude_groups[id_group][protocol][cmi_id] for protocol in sub_protocols]
-        ax[1,i].bar([protocol for protocol in sub_protocols], magnitudes/np.max(magnitudes), color = ['skyblue', 'orange'], width = 0.3)
-        ax[1,i].set_ylabel(f"Response magnitude ({attr}) normalized to the highest response")
-        ax[1,i].set_title(f"{group} - Response magnitudes")
+
+        magnitudes = [
+            magnitude_groups[id_group][protocol][cmi_id]
+            for protocol in sub_protocols
+        ]
+
+        ax[1, i].bar(
+            sub_protocols,
+            magnitudes / np.max(magnitudes),
+            color=['skyblue', 'orange'],
+            width=0.3
+        )
+
+        ax[1, i].set_ylabel(
+            f"Response magnitude ({attr}) normalized to the highest response"
+        )
+        ax[1, i].set_title(f"{group} - Response magnitudes")
+
     plt.tight_layout()
-    fig.savefig(os.path.join(save_path, f"{fig_name}_representative_traces_{variable}_{attr}.jpeg"),
-                dpi=300, bbox_inches='tight')
+
+    fig.savefig(
+        os.path.join(save_path, f"{fig_name}_representative_traces_{variable}_{attr}.jpeg"),
+        dpi=300,
+        bbox_inches='tight'
+    )
+
     plt.show()
 
     # Save to Excel
     df = pd.DataFrame(excel_dict)
-    df.to_excel(os.path.join(save_path, f"{fig_name}_representative_traces_{variable}_{attr}.xlsx"),
-                index=False)
+
+    df.to_excel(
+        os.path.join(save_path, f"{fig_name}_representative_traces_{variable}_{attr}.xlsx"),
+        index=False
+    )
+
     
 
 def representative_traces_joint(frame_rate,
