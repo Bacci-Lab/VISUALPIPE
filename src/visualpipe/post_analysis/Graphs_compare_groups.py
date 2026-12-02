@@ -454,7 +454,7 @@ def compute_cmi(magnitude, protocol_cross='center-surround-cross', protocol_iso=
     if protocol_iso not in magnitude.keys():
         raise ValueError(f"Protocol '{protocol_iso}' is not in the magnitude keys: {magnitude.keys()}")
         
-    cmi = (magnitude[protocol_cross] - magnitude[protocol_iso]) / (magnitude[protocol_cross] + magnitude[protocol_iso])
+    cmi = (magnitude[protocol_cross] - magnitude[protocol_iso]) / (np.abs(magnitude[protocol_cross]) + np.abs(magnitude[protocol_iso]))
         
     return cmi
 
@@ -1015,8 +1015,8 @@ def XY_magnitudes(groups_id, magnitude_groups, sub_protocols, protocol_validity,
             y_values = magnitude[protocol_y]
 
             # Clamp values
-            x_values = np.clip(x_values, -0.1, 30)
-            y_values = np.clip(y_values, -0.1, 30)
+            x_values = np.clip(x_values, -5.0, 30)
+            y_values = np.clip(y_values, -5.0, 30)
 
             # Add to Excel
             ws = wb.create_sheet(title=group)
@@ -1028,7 +1028,7 @@ def XY_magnitudes(groups_id, magnitude_groups, sub_protocols, protocol_validity,
             plt.scatter(x_values, y_values, marker='o', c=color[group], alpha=0.5, label=f'{group} neurons')
 
         # Add dashed x=y line
-        lims = [-0.1, 30]
+        lims = [-5.0, 30]
         plt.plot(lims, lims, 'k--', alpha=0.7, label="x = y")
 
         # FIXED TICKS
@@ -1036,11 +1036,11 @@ def XY_magnitudes(groups_id, magnitude_groups, sub_protocols, protocol_validity,
         regular_ticks = np.arange(0, 30.01, 5)  # 0, 0.5, 1.0, 1.5, 2.0
 
         # Add the special edge ticks
-        ticks = np.concatenate(([-0.1], regular_ticks))  # -0.1 and 30.1 are outside the normal range
+        ticks = np.concatenate(([-5.0], regular_ticks))  # -5.0 and 30.0 are outside the normal range
         tick_labels = []
         for t in ticks:
-            if t == -0.1:
-                tick_labels.append("<-0.1")
+            if t == -5.0:
+                tick_labels.append("<-5.0")
             elif t == 30.0:
                 tick_labels.append(">30.0")
             else:
@@ -2294,7 +2294,7 @@ if __name__ == "__main__":
     attr = 'z_scores'  # 'dFoF0-baseline' or 'z_scores'
 
     # Decide if you want to only keep neurons that are centered
-    get_centered = False  # True or False
+    get_centered = True  # True or False
 
     #Decide if you want to plot green only neurons, or red-green ones
     color_ch = None  # 'green-only' or 'red-green'. None if you don't have a red image
@@ -2336,11 +2336,11 @@ if __name__ == "__main__":
     # Plot the average z-scores or dFoF0-baseline trace for responsive neurons
     graph_averages(frame_rate, groups_id, fig_name, attr, save_path, sub_protocols, valid_sub_protocols, avg_groups, sem_groups, nb_neurons)
     #plot the distribution of CMI 
-    """if len(list(groups_id.keys())) == 2 and len(sub_protocols) == 2 and "surround" in protocol_name:
-        histplot(cmi_groups[0], cmi_groups[1], list(groups_id.keys()), save_path, fig_name, attr, variable = "CMI")"""
-    #plot the distribution of suppression index"""
-    if len(list(groups_id.keys())) == 2 and len(sub_protocols) == 2:
-        histplot(suppression_groups[0], suppression_groups[1], list(groups_id.keys()), save_path, fig_name, attr, variable="suppression_index")
+    if len(sub_protocols) == 2 and "surround" in protocol_name:
+        histplot(cmi_groups[0], None, list(groups_id.keys()), save_path, fig_name, attr, variable = "CMI")
+    #plot the distribution of suppression index
+    """if len(sub_protocols) == 2:
+        histplot(suppression_groups[0], None, list(groups_id.keys()), save_path, fig_name, attr, variable="suppression_index")"""
     """if len(list(groups_id.keys())) == 2 and len(sub_protocols) == 3 and "surround" in protocol_name:
         histplot(ITI_groups[0], ITI_groups[1], list(groups_id.keys()), save_path, fig_name, attr, variable = "ITI")"""
     # Plot CDFs of neuron response magnitudes comparing groups
