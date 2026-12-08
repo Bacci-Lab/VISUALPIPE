@@ -13,6 +13,7 @@ import re
 sys.path.append("./src")
 
 import visualpipe.post_analysis.utils as utils
+import dog_size_tuning as dog
 
 # --------------------- Data loading and selection ----------------------------- #
 
@@ -748,7 +749,7 @@ def process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, proto
                     # Only compute baseline if attr == 'dFoF0-baseline'
                     if attr == 'dFoF0-baseline':
                         baseline = np.mean(trials['pre_trial_fluorescence'][stim_id][valid_neurons, trial, :], axis=1)
-                    """
+                    
                     for trial_period in trial_periods:
                         trial_trace = trials[trial_period][stim_id][valid_neurons, trial, :]
                         if attr == 'dFoF0-baseline':
@@ -763,13 +764,21 @@ def process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, proto
                         avg_period = np.mean(trial_trace_baselined, axis=0) # average over neurons of the trial period (pre, stim or post)
                         avg_trial.append(avg_period)
                     avg_trial = np.concatenate(avg_trial, axis=0) #concatenate all periods of that trial
-                    perTrials[protocol][trial] = avg_trial # store the average response of that trial for that protocol
+                    perTrials[protocol].setdefault(trial, []).append(avg_trial) # collect this session's average trace for that trial (one entry per session)
                 mag_trials_sessions[key][protocol].append(session_mag_list)
                 if protocol not in mag_trial_indiv[key]:
                     mag_trial_indiv[key][protocol] = [all_magnitudes]
                 else:
-                    mag_trial_indiv[key][protocol].append(all_magnitudes)"""
-        #perTrials_groups[key] = perTrials # store the average response per trial for each protocol, for that group
+                    mag_trial_indiv[key][protocol].append(all_magnitudes)
+        # Average each trial's trace across sessions (mean of session averages, like mag_trials).
+        # Traces are truncated to the shortest session; a trial number only present in some
+        # sessions is averaged over those sessions.
+        for protocol in perTrials:
+            for trial, session_traces in perTrials[protocol].items():
+                min_len = min(len(tr) for tr in session_traces)
+                perTrials[protocol][trial] = np.nanmean(
+                    np.stack([tr[:min_len] for tr in session_traces], axis=0), axis=0)
+        perTrials_groups[key] = perTrials # store the average response per trial for each protocol, for that group
         
         for protocol in magnitude.keys():
             magnitude[protocol] = np.concatenate(magnitude[protocol])
@@ -796,7 +805,7 @@ def process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, proto
 
             # Now stack safely
             avg_data[protocol] = np.stack(trimmed_arrays, axis=0)
-            """sessions_mag = mag_trials_sessions[key][protocol]  # list of lists: n_sessions x n_trials
+            sessions_mag = mag_trials_sessions[key][protocol]  # list of lists: n_sessions x n_trials
 
             # Convert to array (n_sessions, n_trials)
             mag_arr = np.array(sessions_mag)  # shape (n_sessions, n_trials)
@@ -808,7 +817,7 @@ def process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, proto
             mag_trials[key][protocol] = mag_mean_per_trial.tolist()
             sem_trials[key][protocol] = mag_sem_per_trial.tolist()
 
-            mag_trial_indiv[key][protocol] = np.concatenate(mag_trial_indiv[key][protocol], axis=0) #concatenate individual neuron values from different sessions"""
+            mag_trial_indiv[key][protocol] = np.concatenate(mag_trial_indiv[key][protocol], axis=0) #concatenate individual neuron values from different sessions
 
 
         # Compute average and SEM across neurons
@@ -2245,17 +2254,24 @@ if __name__ == "__main__":
 
     #-----------------------INPUTS-----------------------#
 
-    excel_sheet_path = r"Y:\raw-imaging\Nathan\Nathan_sessions_visualpipe_SNCG.xlsx"
-    save_path = r"Y:\raw-imaging\Nathan\SNCG\Visualpipe_postanalysis\looming-sweeping-log\Analysis"
+    excel_sheet_path = r"Y:\raw-imaging\Nathan\Nathan_sessions_visualpipe_PYR.xlsx"
+    save_path = r"Z:\raw-imaging\Nathan\PYR\Visualpipe_postanalysis\size-tuning-log\Analysis"
     
     #Will be included in all names of saved figures
-    fig_name = 'looming100%'
+    fig_name = 'size-tuning-fitted'
 
     #Name of the physion protocol to analyze (e.g. 'surround-mod', 'visual-survey'...)
-    protocol_name = "looming-sweeping-log"
+    protocol_name = "size-tuning-protocol-log"
 
     # Write the protocols you want to plot 
-    sub_protocols = ['looming-stim-log-1.0']
+    sub_protocols = ['size-tuning-contrast-log-5-0.05', 'size-tuning-contrast-log-5-0.11', 'size-tuning-contrast-log-5-0.22','size-tuning-contrast-log-5-0.47','size-tuning-contrast-log-5-1.0',
+        'size-tuning-contrast-log-10-0.05', 'size-tuning-contrast-log-10-0.11', 'size-tuning-contrast-log-10-0.22','size-tuning-contrast-log-10-0.47','size-tuning-contrast-log-10-1.0',
+        'size-tuning-contrast-log-15-0.05', 'size-tuning-contrast-log-15-0.11', 'size-tuning-contrast-log-15-0.22','size-tuning-contrast-log-15-0.47','size-tuning-contrast-log-15-1.0',
+        'size-tuning-contrast-log-20-0.05', 'size-tuning-contrast-log-20-0.11', 'size-tuning-contrast-log-20-0.22','size-tuning-contrast-log-20-0.47','size-tuning-contrast-log-20-1.0',
+        'size-tuning-contrast-log-25-0.05', 'size-tuning-contrast-log-25-0.11', 'size-tuning-contrast-log-25-0.22','size-tuning-contrast-log-25-0.47','size-tuning-contrast-log-25-1.0',
+        'size-tuning-contrast-log-30-0.05', 'size-tuning-contrast-log-30-0.11', 'size-tuning-contrast-log-30-0.22','size-tuning-contrast-log-30-0.47','size-tuning-contrast-log-30-1.0',
+        'size-tuning-contrast-log-35-0.05', 'size-tuning-contrast-log-35-0.11', 'size-tuning-contrast-log-35-0.22','size-tuning-contrast-log-35-0.47','size-tuning-contrast-log-35-1.0',
+        'size-tuning-contrast-log-40-0.05', 'size-tuning-contrast-log-40-0.11', 'size-tuning-contrast-log-40-0.22','size-tuning-contrast-log-40-0.47','size-tuning-contrast-log-40-1.0']
        # 'any'  -> neurons responsive to at least one protocol in any group
        # 'only' -> neurons exclusive to a specific group (provide group_name)
        # 'and'  -> neurons shared between groups
@@ -2263,7 +2279,14 @@ if __name__ == "__main__":
     # For the methods 'only' and 'any': you should put the key of the group of protocols you are interested in from valid_sub_protocols. If you want to use method 'and', put None
     group_name = 'center'
     # Dict of protocol(s) used to select responsive neurons. 
-    valid_sub_protocols = {'center': ['looming-stim-log-1.0']} 
+    valid_sub_protocols = {'center': ['size-tuning-contrast-log-5-0.05', 'size-tuning-contrast-log-5-0.11', 'size-tuning-contrast-log-5-0.22','size-tuning-contrast-log-5-0.47','size-tuning-contrast-log-5-1.0',
+        'size-tuning-contrast-log-10-0.05', 'size-tuning-contrast-log-10-0.11', 'size-tuning-contrast-log-10-0.22','size-tuning-contrast-log-10-0.47','size-tuning-contrast-log-10-1.0',
+        'size-tuning-contrast-log-15-0.05', 'size-tuning-contrast-log-15-0.11', 'size-tuning-contrast-log-15-0.22','size-tuning-contrast-log-15-0.47','size-tuning-contrast-log-15-1.0',
+        'size-tuning-contrast-log-20-0.05', 'size-tuning-contrast-log-20-0.11', 'size-tuning-contrast-log-20-0.22','size-tuning-contrast-log-20-0.47','size-tuning-contrast-log-20-1.0',
+        'size-tuning-contrast-log-25-0.05', 'size-tuning-contrast-log-25-0.11', 'size-tuning-contrast-log-25-0.22','size-tuning-contrast-log-25-0.47','size-tuning-contrast-log-25-1.0',
+        'size-tuning-contrast-log-30-0.05', 'size-tuning-contrast-log-30-0.11', 'size-tuning-contrast-log-30-0.22','size-tuning-contrast-log-30-0.47','size-tuning-contrast-log-30-1.0',
+        'size-tuning-contrast-log-35-0.05', 'size-tuning-contrast-log-35-0.11', 'size-tuning-contrast-log-35-0.22','size-tuning-contrast-log-35-0.47','size-tuning-contrast-log-35-1.0',
+        'size-tuning-contrast-log-40-0.05', 'size-tuning-contrast-log-40-0.11', 'size-tuning-contrast-log-40-0.22','size-tuning-contrast-log-40-0.47','size-tuning-contrast-log-40-1.0']} 
     # Example of correct valid_sub_protocols {'looming': ['looming-stim-log-0.0', 'looming-stim-log-0.1', 'looming-stim-log-0.4','looming-stim-log-1.0']} 
     '''quick-spatial-mapping-center', 'quick-spatial-mapping-left', 'quick-spatial-mapping-right',
         'quick-spatial-mapping-up', 'quick-spatial-mapping-down',
@@ -2318,7 +2341,7 @@ if __name__ == "__main__":
     'size-tuning-contrast-log-30-0.05', 'size-tuning-contrast-log-30-0.11', 'size-tuning-contrast-log-30-0.22','size-tuning-contrast-log-30-0.47','size-tuning-contrast-log-30-1.0',
     'size-tuning-contrast-log-35-0.05', 'size-tuning-contrast-log-35-0.11', 'size-tuning-contrast-log-35-0.22','size-tuning-contrast-log-35-0.47','size-tuning-contrast-log-35-1.0',
     'size-tuning-contrast-log-40-0.05', 'size-tuning-contrast-log-40-0.11', 'size-tuning-contrast-log-40-0.22','size-tuning-contrast-log-40-0.47','size-tuning-contrast-log-40-1.0']  #Protocols to use for normalization of magnitudes
-    #magnitude_groups = normalize_magnitudes(groups_id, sub_protocols, magnitude_groups, norm_protocols = norm_protocols) #Uncomment if you want to normalize magnitudes by specific protocols (will take the max of the magnitude of protocols in norm_protocols)
+    magnitude_groups = normalize_magnitudes(groups_id, sub_protocols, magnitude_groups, norm_protocols = norm_protocols) #Uncomment if you want to normalize magnitudes by specific protocols (will take the max of the magnitude of protocols in norm_protocols)
     #representative_traces(frame_rate, suppression_groups, cmi_groups, magnitude_groups, groups_id,
     #                      individual_groups, sub_protocols, attr, save_path, fig_name, variable="CMI")
     #representative_traces_joint(frame_rate, suppression_groups, cmi_groups, magnitude_groups, groups_id,
@@ -2382,4 +2405,34 @@ if __name__ == "__main__":
     path = os.path.join(save_path, "ssi_per_contrast.xlsx")
     save_ssi_to_excel(ssi_all_contrasts, contrasts, path) """
 
+sizes = [5, 10, 15, 20, 25, 30, 35, 40]
+contrasts = [0.05, 0.11, 0.22, 0.47, 1.0]
+pattern = r"size-tuning-contrast-log-(?P<size>[\d.]+)-(?P<contrast>[\d.]+)$"
+protocol_map = dog.protocol_map_from_names(sub_protocols, pattern)
+print(len(protocol_map))   # should be 40
 
+trial_cubes, all_fits = {}, []
+for key in groups_id.keys():                     # e.g. "WT", "KO"
+    trial_cubes[key] = dog.build_trial_cube(mag_trial_indiv[key], protocol_map,
+                                            sizes, contrasts)
+    print(f"{key}: {trial_cubes[key].shape[0]} neurons")
+    all_fits.append(dog.fit_population(trial_cubes[key], sizes, contrasts,
+                                       fit_baseline=False, r2_min=0.3, alpha=0.05,
+                                       peak_factor=1.5, group=key, clip_ssi=False))
+fits = pd.concat(all_fits, ignore_index=True)
+dog.save_fits_excel(fits, os.path.join(save_path, f"{fig_name}_DoG_fits_{attr}.xlsx"), sizes)
+
+# Plot one neuron from each group, with its own group's single trials
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+for ax, key in zip(axes, groups_id.keys()):
+    dog.plot_neuron_fits(fits, neuron=0, sizes=sizes, contrasts=contrasts,
+                         group=key, ax=ax, trial_cube=trial_cubes[key])
+plt.tight_layout()
+fig.savefig(os.path.join(save_path, f"{fig_name}_DoG_example_neurons_{attr}.jpeg"), dpi=300)
+plt.show()
+
+sel = dog.plot_near_threshold(fits, sizes, contrasts, trial_cubes=trial_cubes,
+                              r2_threshold=0.3, n=10,
+                              save_path=os.path.join(save_path, f"{fig_name}_fits_near_R2_threshold.jpeg"))
+plt.show()
+print(sel[["group", "neuron", "contrast", "r2", "p_tuning", "status", "SSI"]])
