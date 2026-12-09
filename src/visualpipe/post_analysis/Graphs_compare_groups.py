@@ -2329,7 +2329,7 @@ if __name__ == "__main__":
     #----------------------------------------------------#
     df = utils.load_excel_sheet(excel_sheet_path, protocol_name)
 
-    groups_id = {'WT': 0}  # keys are group names, e.g 'WT': 0, 'KO': 1
+    groups_id = {'WT': 0, 'KO': 1}  # keys are group names, e.g 'WT': 0, 'KO': 1
 
     suppression_groups, magnitude_groups, stim_groups, nb_neurons, avg_groups, sem_groups, cmi_groups, ITI_groups, proportions_groups, individual_groups, perTrials_groups, mag_trials, sem_trials, mag_per_session, mag_trial_indiv = process_group(df, groups_id, attr, valid_sub_protocols, sub_protocols, protocol_name, selection_method, group_name, frame_rate, magnitude_method, get_centered, plot=False, red_ch = color_ch, direction = 'max') 
     
@@ -2405,10 +2405,11 @@ if __name__ == "__main__":
     path = os.path.join(save_path, "ssi_per_contrast.xlsx")
     save_ssi_to_excel(ssi_all_contrasts, contrasts, path) """
 
-sizes = [5, 10, 15, 20, 25, 30, 35, 40]
+sizes = [10, 20, 30, 40, 50, 60, 70, 80]
 contrasts = [0.05, 0.11, 0.22, 0.47, 1.0]
 pattern = r"size-tuning-contrast-log-(?P<size>[\d.]+)-(?P<contrast>[\d.]+)$"
 protocol_map = dog.protocol_map_from_names(sub_protocols, pattern)
+protocol_map = {p: (2 * r, c) for p, (r, c) in protocol_map.items()}
 print(len(protocol_map))   # should be 40
 
 trial_cubes, all_fits = {}, []
